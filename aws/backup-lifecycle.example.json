@@ -1,0 +1,17 @@
+{
+  "Rules": [
+    {
+      "ID": "ExpireRagaN8nProductionBackupsAfter30Days",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "raga-n8n/production/"
+      },
+      "Expiration": {
+        "Days": 30
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 30
+      }
+    }
+  ]
+}

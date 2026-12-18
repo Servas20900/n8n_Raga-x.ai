@@ -1,0 +1,16 @@
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+
+# Local backups and persistent data (never commit production data)
+backups/
+data/
+*.sql
+*.sql.gz
+*.tar.gz
+
+# Local/editor files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily backup of Raga n8n
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+Unit=raga-n8n-backup.service
+
+[Install]
+WantedBy=timers.target
