@@ -14,13 +14,13 @@ if ! command -v openssl >/dev/null 2>&1; then
   exit 1
 fi
 
-read -r -p "Subdominio completo para n8n (ej. n8n.raga-x.ai): " N8N_HOST
+read -r -p "Subdominio completo para n8n (ej. n8n.raga-x.com): " N8N_HOST
 read -r -p "Correo para avisos del certificado HTTPS: " LETSENCRYPT_EMAIL
 read -r -p "Zona horaria [America/Guatemala]: " GENERIC_TIMEZONE
 GENERIC_TIMEZONE="${GENERIC_TIMEZONE:-America/Guatemala}"
 
 if [[ ! "${N8N_HOST}" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
-  echo "El subdominio no parece válido. Usa un nombre DNS completo, por ejemplo n8n.raga-x.ai." >&2
+  echo "El subdominio no parece válido. Usa un nombre DNS completo, por ejemplo n8n.raga-x.com." >&2
   exit 1
 fi
 if [[ ! "${LETSENCRYPT_EMAIL}" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then

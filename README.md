@@ -26,7 +26,7 @@ Subdominio → Elastic IP de AWS → Caddy con certificado TLS
 - Volumen EBS gp3 de 40–60 GiB; se puede ampliar si las métricas de uso lo requieren.
 - Security Group: entrada TCP 80 y 443 desde Internet. SSH TCP 22 solo desde una IP administrativa /32, o administración por AWS Systems Manager. No abrir 5678, 5432 ni 6379.
 - Elastic IP asociada a la instancia.
-- Registro DNS A para un subdominio dedicado, por ejemplo `n8n.raga-x.ai`, dirigido a la Elastic IP. No es necesario cambiar el dominio raíz ni los registros del sitio web.
+- Registro DNS A para el subdominio `n8n.raga-x.com`, dirigido a la Elastic IP. En Cloudflare, este registro se configura como Solo DNS para que Caddy gestione directamente el certificado HTTPS. No es necesario cambiar el dominio raíz ni los registros del sitio web.
 - Bucket S3 privado para respaldos, cifrado activado, retención configurada y rol IAM de la EC2 limitado a ese bucket. No usar claves AWS permanentes en `.env`.
 - Para mayor resiliencia de base de datos, usar RDS PostgreSQL en subred privada. Para reducir costos al inicio, se puede mantener PostgreSQL en el mismo EC2 con respaldos fuera del servidor.
 
@@ -56,7 +56,7 @@ Los comandos siguientes se ejecutan en la EC2, una vez que el subdominio apunta 
    ./scripts/init-env.sh
    ```
 
-   Indica el subdominio completo y un correo válido para el certificado TLS. El script crea `.env` con permisos restringidos y no reemplaza un archivo existente.
+   Indica `n8n.raga-x.com` y un correo válido para el certificado TLS. El script crea `.env` con permisos restringidos y no reemplaza un archivo existente.
 
 4. Antes de desplegar, abre `.env` en el servidor y confirma `N8N_VERSION`. Para migrar desde n8n Cloud, conviene revisar la versión usada allí y probar los workflows importados en la instancia nueva antes de activar automatizaciones.
 
