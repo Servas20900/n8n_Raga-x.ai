@@ -34,7 +34,7 @@ Subdominio → Elastic IP de AWS → Caddy con certificado TLS
 
 Los comandos siguientes se ejecutan en la EC2, una vez que el subdominio apunta a la Elastic IP y los puertos 80/443 están permitidos.
 
-1. Clonar este repositorio privado en `/opt/raga-n8n` (o la ruta que prefieras):
+1. Clonar este repositorio en `/opt/raga-n8n` (o la ruta que prefieras):
 
    ```bash
    sudo mkdir -p /opt/raga-n8n
