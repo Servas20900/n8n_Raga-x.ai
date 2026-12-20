@@ -1,0 +1,81 @@
+-- Run interactively as the PostgreSQL administrator after migrations 001-005.
+-- This script creates four non-superuser n8n logins and grants only the
+-- workflow functions/columns they need. It never stores a password in a file.
+-- The final four \password prompts set passwords through psql's protected input.
+\set ON_ERROR_STOP on
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'raga_w0') THEN
+        EXECUTE 'CREATE ROLE raga_w0 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'raga_w1') THEN
+        EXECUTE 'CREATE ROLE raga_w1 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'raga_w2') THEN
+        EXECUTE 'CREATE ROLE raga_w2 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'raga_w3') THEN
+        EXECUTE 'CREATE ROLE raga_w3 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT';
+    END IF;
+END $$;
+
+ALTER ROLE raga_w0 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+ALTER ROLE raga_w1 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+ALTER ROLE raga_w2 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+ALTER ROLE raga_w3 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+
+GRANT CONNECT ON DATABASE n8n TO raga_w0, raga_w1, raga_w2, raga_w3;
+GRANT USAGE ON SCHEMA raga_ops TO raga_w0, raga_w1, raga_w2, raga_w3;
+
+-- W0 can only enqueue a fully reconciled search batch and report aggregate QA.
+GRANT EXECUTE ON FUNCTION raga_ops.enqueue_approved_candidates(TEXT, TEXT, TEXT, JSONB) TO raga_w0;
+GRANT EXECUTE ON FUNCTION raga_ops.start_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT) TO raga_w0;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, TEXT) TO raga_w0;
+GRANT EXECUTE ON FUNCTION raga_ops.claim_w0_odoo_lead_create(TEXT, TEXT, TEXT) TO raga_w0;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_w0_odoo_lead_create(TEXT, TEXT, TEXT, BIGINT) TO raga_w0;
+GRANT EXECUTE ON FUNCTION raga_ops.flag_w0_odoo_lead_create_for_review(TEXT, TEXT, TEXT, TEXT) TO raga_w0;
+
+-- W1 can reserve exact candidates, perform the one-time reveal handoff, record
+-- the Snov IDs/state of its batch, and use only a non-sensitive recovery read.
+GRANT SELECT (project_code, campaign_batch_id, batch_status, candidate_count,
+              recipient_count, snov_list_id, snov_campaign_id, created_at,
+              updated_at, last_error_code)
+    ON raga_ops.campaign_batches TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.reserve_campaign_batch(TEXT, TEXT, TEXT, JSONB, INTEGER) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.begin_campaign_batch_reveal(TEXT, TEXT, TEXT) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.cancel_unrevealed_campaign_batch(TEXT, TEXT) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.prepare_campaign_batch(TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.activate_campaign_batch(TEXT, TEXT, TEXT) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.flag_campaign_batch_for_review(TEXT, TEXT, TEXT, TEXT) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.start_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT) TO raga_w1;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, TEXT) TO raga_w1;
+
+-- W2 can map only campaign IDs to project batches and claim/finish reply events.
+GRANT SELECT (project_code, campaign_batch_id, snov_campaign_id, batch_status)
+    ON raga_ops.campaign_batches TO raga_w2;
+GRANT EXECUTE ON FUNCTION raga_ops.claim_reply_event(TEXT, TEXT, TEXT, TEXT, BIGINT, TEXT) TO raga_w2;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_reply_event(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, TEXT) TO raga_w2;
+GRANT EXECUTE ON FUNCTION raga_ops.start_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT) TO raga_w2;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, TEXT) TO raga_w2;
+
+-- W3 can read the batch/campaign identifiers, complete an active batch after
+-- Snov reconciliation, and atomically reserve/complete a single Odoo task.
+GRANT SELECT (project_code, campaign_batch_id, batch_status, snov_list_id,
+              snov_campaign_id, recipient_count, created_at, updated_at)
+    ON raga_ops.campaign_batches TO raga_w3;
+GRANT SELECT (project_code, campaign_batch_id, event_status, reply_category)
+    ON raga_ops.reply_event_ledger TO raga_w3;
+GRANT EXECUTE ON FUNCTION raga_ops.complete_campaign_batch(TEXT, TEXT, TEXT) TO raga_w3;
+GRANT EXECUTE ON FUNCTION raga_ops.claim_no_reply_escalation(TEXT, TEXT, TEXT) TO raga_w3;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_no_reply_escalation(TEXT, TEXT, TEXT, BIGINT) TO raga_w3;
+GRANT EXECUTE ON FUNCTION raga_ops.flag_no_reply_escalation_for_review(TEXT, TEXT, TEXT, TEXT) TO raga_w3;
+GRANT EXECUTE ON FUNCTION raga_ops.start_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT) TO raga_w3;
+GRANT EXECUTE ON FUNCTION raga_ops.finish_workflow_run(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, TEXT) TO raga_w3;
+
+-- Initial setup and rotation: psql asks interactively; do not run this file
+-- with stdin redirected from a noninteractive pipeline.
+\password raga_w0
+\password raga_w1
+\password raga_w2
+\password raga_w3
