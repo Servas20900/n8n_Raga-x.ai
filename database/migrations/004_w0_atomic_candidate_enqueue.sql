@@ -55,7 +55,8 @@ BEGIN
             OR length(btrim(COALESCE(item->>'company_name', ''))) = 0
             OR length(COALESCE(item->>'company_name', '')) > 512
             OR jsonb_typeof(item->'snov_email_reveal_ref') IS DISTINCT FROM 'string'
-            OR COALESCE(item->>'snov_email_reveal_ref', '') !~ '^[A-Za-z0-9._~%+=:-]{8,512}$'
+            OR char_length(COALESCE(item->>'snov_email_reveal_ref', '')) NOT BETWEEN 8 AND 512
+            OR COALESCE(item->>'snov_email_reveal_ref', '') !~ '^[A-Za-z0-9._~%+=:-]+$'
             OR jsonb_typeof(item->'search_task_hash') IS DISTINCT FROM 'string'
             OR length(btrim(COALESCE(item->>'search_task_hash', ''))) = 0
             OR length(COALESCE(item->>'search_task_hash', '')) > 256
