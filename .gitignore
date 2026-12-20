@@ -14,3 +14,7 @@ data/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Reviewed Raga operational schema and rollback-only QA scripts
+!database/migrations/*.sql
+!database/tests/*.sql
